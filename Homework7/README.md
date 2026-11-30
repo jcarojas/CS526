@@ -1,4 +1,18 @@
-Problem 1:
+Problem 1: Sorting
+
+Merge: The main idea of the merge sort is that it recursively sorts the array by breaking the array in half until it reaches a base case of 0 or 1. The base cases are compared, with the smaller value first. Then it is sent up (or merged) to compare to the next sub-array. The first element of each list is compared, and the smaller value is copied to the result list. Then, the larger value is compared to the next element in the sub-array. This continues until one of the sub-arrays runs out. Then, the remainder of the other list is entirely copied onto the end.
+
+The key here is that each sub-array that is merged up is already sorted, and will remain to be sorted as it is merged upward. Another key feature here is that when there is a tie between comparison, the item on the left will win. This keeps the sorting stable.
+
+Quick: This algorithm works by repeatedly picking one element, the pivot, and rearranging the list around it so that everything smaller than or equal to the pivot ends up on its left and everything larger ends up on its right. Once that's done, the pivot is in its final sorted position and never moves again. What remains are two smaller, independent unsorted regions, one on each side of the pivot, and the same process is applied to each of them. Regions shrink until they contain zero or one element, which are already sorted by definition, and when no unsorted regions are left the whole list is sorted. In my code the pivot is always the last element of the current region.
+
+The rearranging step, called partition, uses two index variables. One, j, scans through the region from left to right, and the other, i, marks the boundary of the "smaller or equal" zone that builds up at the left edge. Whenever the scan finds an element less than or equal to the pivot, the boundary grows by one and that element is swapped into the zone. After the scan, the pivot is swapped into the slot just past the zone, which puts it exactly between the two groups. The partition then returns that slot's index so the caller knows where the two sub-regions begin and end.
+
+For efficiency, I made a few choices. The first is that the partition happens in place. It only swaps elements within the original list, rather than building new lists or slicing, so the sort needs no extra memory proportional to the input. Slicing in Python copies elements, so avoiding it saves both time and memory, which is why the code passes index boundaries (low and high) around instead of sub-lists. The second is that I made the algorithm iterative using an explicit stack of pending index ranges rather than recursion. That avoids function-call overhead and more importantly avoids Python's recursion limit of roughly 1,000 calls. This matters because a last-element pivot on already-sorted input produces the most lopsided splits possible, which would otherwise recurse as deep as the list is long. The third is the low < high check, which discards empty and single-element ranges immediately without calling partition on them. Beyond that, input is read in one pass and the original order is printed before the in-place sort, so I never needed to make a backup copy of the list.
+
+Insertion: The main idea for insertion sort is that values to the left of the key are already sorted. We begin with index 1, because index 0 is considered already sorted. The value at the index becomes the key that we want to insert. Then, we iterate j through the values to the left of the key, moving left to right. If j is greater than the key, then j will shift to the right and we will compare the key to j-1. If j is less than or equal to the key, there will be no shift and the key will stop in place. Ensuring that equal values do not cross each other is critical to keep the array stable.
+
+This pattern will continue with every value in the array. All values except the first value will become a key at some point.
 
 Problem 2:
 
