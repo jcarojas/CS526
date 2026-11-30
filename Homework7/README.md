@@ -1,8 +1,14 @@
+For each program, I wrote the outputs into a separate txt file for simplicity. Any files with "output" is considered an output file provided for your reference, and to see that the program ran correctly.
+
 Problem 1: Sorting
+
+The test input files are named p1_small.txt, p1_medium.txt, and p1_large.txt
 
 Merge: The main idea of the merge sort is that it recursively sorts the array by breaking the array in half until it reaches a base case of 0 or 1. The base cases are compared, with the smaller value first. Then it is sent up (or merged) to compare to the next sub-array. The first element of each list is compared, and the smaller value is copied to the result list. Then, the larger value is compared to the next element in the sub-array. This continues until one of the sub-arrays runs out. Then, the remainder of the other list is entirely copied onto the end.
 
 The key here is that each sub-array that is merged up is already sorted, and will remain to be sorted as it is merged upward. Another key feature here is that when there is a tie between comparison, the item on the left will win. This keeps the sorting stable.
+
+**To run this program: python3 merge.py < p1_small.txt > p1_merge_small_output.txt**
 
 Quick: This algorithm works by repeatedly picking one element, the pivot, and rearranging the list around it so that everything smaller than or equal to the pivot ends up on its left and everything larger ends up on its right. Once that's done, the pivot is in its final sorted position and never moves again. What remains are two smaller, independent unsorted regions, one on each side of the pivot, and the same process is applied to each of them. Regions shrink until they contain zero or one element, which are already sorted by definition, and when no unsorted regions are left the whole list is sorted. In my code the pivot is always the last element of the current region.
 
@@ -10,9 +16,13 @@ The rearranging step, called partition, uses two index variables. One, j, scans 
 
 For efficiency, I made a few choices. The first is that the partition happens in place. It only swaps elements within the original list, rather than building new lists or slicing, so the sort needs no extra memory proportional to the input. Slicing in Python copies elements, so avoiding it saves both time and memory, which is why the code passes index boundaries (low and high) around instead of sub-lists. The second is that I made the algorithm iterative using an explicit stack of pending index ranges rather than recursion. That avoids function-call overhead and more importantly avoids Python's recursion limit of roughly 1,000 calls. This matters because a last-element pivot on already-sorted input produces the most lopsided splits possible, which would otherwise recurse as deep as the list is long. The third is the low < high check, which discards empty and single-element ranges immediately without calling partition on them. Beyond that, input is read in one pass and the original order is printed before the in-place sort, so I never needed to make a backup copy of the list.
 
+**To run this program: python3 quick.py < p1_small.txt > p1_quick_small_output.txt**
+
 Insertion: The main idea for insertion sort is that values to the left of the key are already sorted. We begin with index 1, because index 0 is considered already sorted. The value at the index becomes the key that we want to insert. Then, we iterate j through the values to the left of the key, moving left to right. If j is greater than the key, then j will shift to the right and we will compare the key to j-1. If j is less than or equal to the key, there will be no shift and the key will stop in place. Ensuring that equal values do not cross each other is critical to keep the array stable.
 
 This pattern will continue with every value in the array. All values except the first value will become a key at some point.
+
+**To run this program: python3 insertion.py < p1_small.txt > p1_insertion_small_output.txt**
 
 Problem 2: Radix Sort
 
@@ -30,4 +40,28 @@ The placement loop is what I would consider the heart of the program. For i in r
 
 The next step is the driver loop in radix_sort. while max_val // exp > 0, then result = counting_sort_by_digit(result, exp), then exp *= BASE. The condition is how the program knows when to stop. Once exp is bigger than the largest number, dividing it out gives 0 and the loop ends, so the number of passes is exactly the number of digits in the largest value and no more. For a max of 802, that is three passes, at exp values 1, 10, and 100. Reassigning result each time is also important, because each pass has to take the previous pass's output as its input. That handoff is what lets the earlier passes act as tiebreakers for the later ones. Starting from result = arr[:] makes a copy, so the original list is untouched and I can still print the input order on the first line.
 
-Problem 3:
+**To run this program: python3 radix.py < p2_small.txt > p2_small_output.txt**
+
+Problem 3: Gale-Shapley Algorithm
+
+My program implements the men-proposing Gale-Shapley algorithm to pair each man with exactly one woman so that no man and woman would both rather be with each other than with their current partners. The heart of it is a loop of proposals. As long as some man is unmatched, he proposes to the highest-ranked woman on his list that he hasn't asked yet. If she's free, she accepts. If she's matched but prefers the new man to her current partner, she trades up and her old partner goes back to being unmatched. Otherwise she rejects him, and he stays unmatched and tries his next choice. Every woman only ever moves to someone she likes better, and every man only ever moves down his list, so the process can't cycle. It ends once everyone is matched, and the result is stable. Since the men are the ones proposing, each man ends up with the best partner he could have in any stable matching, which is why the output has to match this result exactly.
+
+I store each person as an index number from 0 to n-1, which I get by reading the names into dictionaries (man_index and woman_index). That means the main loop never compares strings, and the names are only used again when printing.
+
+Men's preferences: prefs_m is a list of lists. prefs_m[m] is man m's ranking, stored as the women's index numbers in order from most preferred to least. Along with it, next_choice is a list with one counter per man, pointing to the next spot in his list that he hasn't proposed to yet. When he proposes, I read prefs_m[m][next_choice[m]] and then add one to the counter. This guarantees he never proposes to the same woman twice, and I don't have to keep a separate record of who he's already asked.
+
+Women's rankings: rank is an n-by-n table where rank[w][m] is the position of man m on woman w's list, with a lower number meaning she likes him more. I build it once from her list. The point is that "does she prefer the new man to her current partner?" becomes one comparison, rank[w][m] < rank[w][current], instead of searching through her list every time.
+
+Current matches: husband is a list of length n indexed by woman, where husband[w] is the man she's currently matched with, or -1 if she's unmatched. I only track matches from the women's side, because the women are the ones who decide whether to accept, and when a woman trades up I only have to overwrite one entry. At the end, reading husband[w] for each woman in input order gives the output in exactly the order necessary.
+
+Unmatched men: free_men is a stack, which is just a Python list where I only use the end. It starts holding all n men. I look at the top man, he proposes, and then one of three things happens. If she accepts, I pop him off. If she trades up, I pop him and push her dumped partner on. If she rejects, he stays on top and proposes again with his next choice. The algorithm's result doesn't depend on which unmatched man goes next, so a stack is the simplest structure that works. All of this adds up to at most n² proposals, each costing constant time.
+
+The final matching is stable because of how the two sides move. Men only go down their lists, since each proposal is to someone ranked lower than the last. Women only go up, since a woman who is matched only ever swaps to a man she prefers, and she never goes back to being unmatched. Now suppose there were a blocking pair, a man M and a woman W who aren't matched to each other, where M prefers W to his final partner and W prefers M to hers. Because M prefers W to his final partner, and men work down their lists, M must have proposed to W at some point before ending up with his final partner. When he proposed, either W rejected him because she already had a partner she liked better, or she accepted him and later dropped him for someone she liked better. Either way, right after that moment W had a partner she prefers to M. Since she only ever trades up, her final partner is that man or someone even better, so she can't prefer M to her final partner. That contradicts the assumption, so no blocking pair can exist.
+
+Together these keep the whole run at O(n²), since each of the n men proposes at most n times and every proposal costs constant time.
+
+The remaining pieces are about handling input and output properly. Before any matching starts, I validate the file. The first line has to be a positive integer, there must be exactly 2n person lines, no name can appear twice, and every man's list has to contain each woman exactly once (and the same for every woman's list). Any failure prints a specific error message and exits cleanly, with no traceback. For output, I print the input lines first, then one <man> <woman> line per couple, listed in the order the women appear in the input, which is why I read the final matches off a husband array indexed by woman.
+
+To run this program: python3 matchmaker.py < p3_small.txt > p3_small_output.txt
+
+Note that the thousand and hundred files have repeat names that prevented my program from running entirely, as it is an invalid file. Thousand has a repeat of Shelby, and hundred has a repeat of Leslie. I provided 3 more test files (small with 15 pairs, medium with 50 pairs, and large with 500 pairs) to show my code running properly though. Each test file is considered to be valid according to the parameters provided to us.
