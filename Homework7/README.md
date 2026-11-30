@@ -14,6 +14,20 @@ Insertion: The main idea for insertion sort is that values to the left of the ke
 
 This pattern will continue with every value in the array. All values except the first value will become a key at some point.
 
-Problem 2:
+Problem 2: Radix Sort
+
+The primary idea behind radix sorting is that there are never any number comparisons. Instead the numbers are first sorted by the ones digit, then the tens digit, then the hundreds digit, and so on until the largest numbers digit count. Stability MUST be preserved though with radix sort or you may end up with the wrong answer. Numbers with the same digit stay in the same order that the previous pass left them in. That way, the earlier less significant passes act as tiebreakers for the later passes. Then, by the end, the list is fully sorted.
+
+I used a radix sort of using base 10, to represent the digits 0-9. Dividing by a power of 10 pushes the digit that I care about into the ones place, so I never need to convert anything into a string. Since I am using a base of 10, I need 10 buckets (or counters). Each pass is a counting sort. I tally how many numbers have each digit and turn those tallies into running totals so that I know exactly where each digit's group ends the output. Then I place every number straight into its final slot for that pass. Also, I copy the list before sorting so that the original order is still in tact when I print it on the first line. 
+
+One big trick is that I place numbers by scanning the input from right to left, and I decrement the counter before writing. Because the running totals point just past the end of the each digit's group, filling from the back means the last number with a given digit lands in the last slot, which keeps ties in their original order.
+
+I will use an example list of [170, 45, 75, 90, 802, 24, 2, 66].
+
+First, one loop does count[(num // exp) % BASE] += 1 for every number, which tallies how many numbers have each digit. On my example list [170, 45, 75, 90, 802, 24, 2, 66] with exp = 1, the tally is [2, 0, 2, 0, 1, 2, 1, 0, 0, 0], since two numbers end in 0, two end in 2, and so on. Then the loop count[d] += count[d - 1] turns the tallies into running totals: [2, 2, 4, 4, 5, 7, 8, 8, 8, 8]. Each entry now tells me the position just past the end of that digit's block in the output. Numbers ending in 0 fill slots 0 and 1, numbers ending in 2 fill slots 2 and 3, and so on. This means I know exactly where every number belongs before I place any of them, so there is no searching or shifting.
+
+The placement loop is what I would consider the heart of the program. For i in range(n - 1, -1, -1), then d = (arr[i] // exp) % BASE, count[d] -= 1, and output[count[d]] = arr[i]. It walks the input from the last element to the first. For each number, it finds the digit, backs the counter for that digit up by one so it points at the last open slot in that digit's block, and writes the number there. Going backward is what makes the pass stable. If two numbers share a digit, the one that appears later in the input gets the later slot, so their relative order is preserved. In my example, 802 comes before 2 in the input and they both end in 2, so the backward scan puts 2 into slot 3 first and 802 into slot 2 afterward. That keeps 802 ahead of 2. If I scanned forward instead, ties would come out reversed, and the later passes would be building on a scrambled foundation, so the final result would be wrong. The result of that example pass is [170, 90, 802, 2, 24, 45, 75, 66], with the ones digits in order.
+
+The next step is the driver loop in radix_sort. while max_val // exp > 0, then result = counting_sort_by_digit(result, exp), then exp *= BASE. The condition is how the program knows when to stop. Once exp is bigger than the largest number, dividing it out gives 0 and the loop ends, so the number of passes is exactly the number of digits in the largest value and no more. For a max of 802, that is three passes, at exp values 1, 10, and 100. Reassigning result each time is also important, because each pass has to take the previous pass's output as its input. That handoff is what lets the earlier passes act as tiebreakers for the later ones. Starting from result = arr[:] makes a copy, so the original list is untouched and I can still print the input order on the first line.
 
 Problem 3:
