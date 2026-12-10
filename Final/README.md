@@ -34,3 +34,5 @@ To determine whether two sites are already connected quickly, I wrote my own uni
 
 I made a few choices to keep the program fast. I give each site name a number using a dictionary, so the union-find works with plain list positions instead of strings. I store each trail as a tuple of cost, input position, the two site numbers and its original text, so a single sort() orders everything with ties broken by input order, and I never have to look the text up again. In the union-find, I used path compression, which points sites directly at their root during find so later searches are shorter, and union by size, which attaches the smaller group under the larger one so the chains stay short. Together these make each union-find operation take almost constant time. I also stop as soon as the park is connected, so the remaining trails are never examined. Sorting dominates the running time at O(E log E) for E trails, and the memory used is O(V + E) for V sites and E trails.
 
+To run this program:
+for i in 1 2 3 4 5 6 7 8; do python3 park.py < park_input$i.txt > park_output$i.txt; done
